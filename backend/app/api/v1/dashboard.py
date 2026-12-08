@@ -1,10 +1,15 @@
+from decimal import Decimal
 from typing import Annotated, Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.core.auth import authenticate_request as get_current_user
 from app.services.cache import get_revenue_summary
-from app.services.reservations import list_tenant_properties, verify_property_ownership
+from app.services.reservations import (
+    format_currency_amount,
+    list_tenant_properties,
+    verify_property_ownership,
+)
 
 router = APIRouter()
 
@@ -56,11 +61,13 @@ async def get_dashboard_summary(
         month=month,
     )
 
-    total_revenue_float = float(revenue_data["total"])
+    raw_total = Decimal(str(revenue_data["total"]))
+    formatted_total = format_currency_amount(raw_total)
 
     response: Dict[str, Any] = {
         "property_id": revenue_data["property_id"],
-        "total_revenue": total_revenue_float,
+        "total_revenue": formatted_total,
+        "total_revenue_exact": str(raw_total),
         "currency": revenue_data["currency"],
         "reservations_count": revenue_data["count"],
     }

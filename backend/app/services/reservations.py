@@ -1,11 +1,19 @@
 from datetime import datetime, timezone
-from decimal import Decimal
-from typing import Any, Dict, List, Optional, Tuple
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Any, Dict, List, Optional, Tuple, Union
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
 
 from app.core.database_pool import db_pool
+
+CENT = Decimal("0.01")
+
+
+def format_currency_amount(amount: Union[Decimal, str]) -> str:
+    """Quantize a monetary Decimal/string to 2 decimal places using ROUND_HALF_UP."""
+    value = amount if isinstance(amount, Decimal) else Decimal(str(amount))
+    return f"{value.quantize(CENT, rounding=ROUND_HALF_UP):.2f}"
 
 
 def get_month_bounds_in_timezone(
