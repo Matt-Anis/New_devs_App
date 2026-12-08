@@ -41,7 +41,6 @@ interface RevenueSummaryProps {
     year?: number;
     month?: number;
     periodLabel?: string;
-    debugTenant?: string;
     showRaw?: boolean;
 }
 
@@ -50,14 +49,11 @@ export const RevenueSummary: React.FC<RevenueSummaryProps> = ({
     year,
     month,
     periodLabel,
-    debugTenant,
     showRaw
 }) => {
     const [data, setData] = useState<RevenueData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-
-    const activeTenant = debugTenant || 'candidate';
 
     useEffect(() => {
         let cancelled = false;
@@ -67,9 +63,7 @@ export const RevenueSummary: React.FC<RevenueSummaryProps> = ({
             setError('');
             try {
                 // Use SecureAPI to handle authentication automatically
-                // We pass the simulatedTenant option which SecureAPI will attach as a header
                 const response = await SecureAPI.getDashboardSummary(propertyId, {
-                    simulatedTenant: activeTenant,
                     year,
                     month,
                     timestamp: Date.now()
@@ -94,7 +88,7 @@ export const RevenueSummary: React.FC<RevenueSummaryProps> = ({
         return () => {
             cancelled = true;
         };
-    }, [propertyId, activeTenant, year, month]);
+    }, [propertyId, year, month]);
 
     if (loading) {
         return (
