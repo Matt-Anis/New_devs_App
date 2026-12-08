@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 from sqlalchemy import text
 
@@ -81,3 +81,45 @@ async def calculate_total_revenue(property_id: str, tenant_id: str) -> Dict[str,
             "currency": "USD",
             "count": 0,
         }
+
+
+async def list_tenant_properties(tenant_id: str) -> List[Dict[str, str]]:
+    """Return all properties belonging to a specific tenant."""
+    if db_pool.session_factory is None:
+        await db_pool.initialize()
+
+    async with db_pool.get_session() as session:
+        query = text("""
+            SELECT id, name, timezone
+            FROM properties
+            WHERE tenant_id = :tenant_id
+            ORDER BY id
+        """)
+        result = await session.execute(query, {"tenant_id": tenant_id})
+        return [
+            {
+                "id": row.id,
+                "name": row.name,
+                "timezone": row.timezone,
+            }
+            for row in result.fetchall()
+        ]
+
+
+async def verify_property_ownership(property_id: str, tenant_id: str) -> bool:
+    """Return True if the property exists and belongs to the given tenant."""
+    if db_pool.session_factory is None:
+        await db_pool.initialize()
+
+    async with db_pool.get_session() as session:
+        query = text("""
+            SELECT 1
+            FROM properties
+            WHERE id = :property_id AND tenant_id = :tenant_id
+            LIMIT 1
+        """)
+        result = await session.execute(
+            query,
+            {"property_id": property_id, "tenant_id": tenant_id},
+        )
+        return result.fetchone() is not None
