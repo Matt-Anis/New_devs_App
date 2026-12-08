@@ -1,7 +1,7 @@
 import json
 import logging
 import os
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 import redis.asyncio as redis
 
@@ -13,20 +13,36 @@ redis_client = redis.Redis.from_url(os.getenv("REDIS_URL", "redis://localhost:63
 REVENUE_CACHE_TTL_SECONDS = 300
 
 
-def build_revenue_cache_key(tenant_id: str, property_id: str) -> str:
-    """Build a tenant-isolated Redis cache key for property revenue summaries."""
+def build_revenue_cache_key(
+    tenant_id: str,
+    property_id: str,
+    year: Optional[int] = None,
+    month: Optional[int] = None,
+) -> str:
+    """Build a tenant- and period-isolated Redis cache key for property revenue summaries."""
     if not tenant_id or not tenant_id.strip():
         raise ValueError("tenant_id is required to build a revenue cache key")
     if not property_id or not property_id.strip():
         raise ValueError("property_id is required to build a revenue cache key")
+    if (year is None) != (month is None):
+        raise ValueError("Both year and month must be provided together")
+    if year is not None and month is not None:
+        if not 1 <= month <= 12:
+            raise ValueError(f"month must be between 1 and 12, got {month}")
+        return f"revenue:{tenant_id}:{property_id}:{year:04d}-{month:02d}"
     return f"revenue:{tenant_id}:{property_id}"
 
 
-async def get_revenue_summary(property_id: str, tenant_id: str) -> Dict[str, Any]:
+async def get_revenue_summary(
+    property_id: str,
+    tenant_id: str,
+    year: Optional[int] = None,
+    month: Optional[int] = None,
+) -> Dict[str, Any]:
     """
-    Fetches revenue summary, utilizing tenant-scoped caching to improve performance.
+    Fetches revenue summary, utilizing tenant- and period-scoped caching.
     """
-    cache_key = build_revenue_cache_key(tenant_id, property_id)
+    cache_key = build_revenue_cache_key(tenant_id, property_id, year=year, month=month)
 
     # Try to get from cache
     try:
@@ -48,7 +64,10 @@ async def get_revenue_summary(property_id: str, tenant_id: str) -> Dict[str, Any
     from app.services.reservations import calculate_total_revenue
 
     # Calculate revenue
-    result = await calculate_total_revenue(property_id, tenant_id)
+    if year is not None and month is not None:
+        result = await calculate_total_revenue(property_id, tenant_id, year=year, month=month)
+    else:
+        result = await calculate_total_revenue(property_id, tenant_id)
 
     # Cache the result for 5 minutes
     try:

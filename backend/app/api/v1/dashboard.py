@@ -1,6 +1,6 @@
-from typing import Any, Dict, List
+from typing import Annotated, Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.core.auth import authenticate_request as get_current_user
 from app.services.cache import get_revenue_summary
@@ -31,9 +31,17 @@ async def get_dashboard_properties(
 @router.get("/dashboard/summary")
 async def get_dashboard_summary(
     property_id: str,
+    year: Annotated[Optional[int], Query(ge=2000, le=2100)] = None,
+    month: Annotated[Optional[int], Query(ge=1, le=12)] = None,
     current_user: Any = Depends(get_current_user),
 ) -> Dict[str, Any]:
     tenant_id = _require_tenant_id(current_user)
+
+    if (year is None) != (month is None):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Both year and month must be provided together",
+        )
 
     if not await verify_property_ownership(property_id, tenant_id):
         raise HTTPException(
@@ -41,13 +49,24 @@ async def get_dashboard_summary(
             detail="Property not found",
         )
 
-    revenue_data = await get_revenue_summary(property_id, tenant_id)
+    revenue_data = await get_revenue_summary(
+        property_id,
+        tenant_id,
+        year=year,
+        month=month,
+    )
 
     total_revenue_float = float(revenue_data["total"])
 
-    return {
+    response: Dict[str, Any] = {
         "property_id": revenue_data["property_id"],
         "total_revenue": total_revenue_float,
         "currency": revenue_data["currency"],
         "reservations_count": revenue_data["count"],
     }
+    if year is not None and month is not None:
+        response["year"] = year
+        response["month"] = month
+        if "timezone" in revenue_data:
+            response["timezone"] = revenue_data["timezone"]
+    return response
