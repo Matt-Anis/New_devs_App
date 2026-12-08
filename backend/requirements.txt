@@ -25,4 +25,3 @@ supabase
 tenacity>=8.0.0
 uvicorn[standard]
 wheel==0.45.1
-

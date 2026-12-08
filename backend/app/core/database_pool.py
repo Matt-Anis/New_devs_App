@@ -74,4 +74,3 @@ async def get_db_session() -> AsyncIterator[AsyncSession]:
     """Dependency to get database session."""
     async with db_pool.get_session() as session:
         yield session
-
