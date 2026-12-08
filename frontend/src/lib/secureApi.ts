@@ -1461,11 +1461,11 @@ export class SecureAPIClient {
   }
 
   /**
-   * Get dashboard summary with optional simulation header
+   * Get dashboard revenue summary for a property (tenant derived from JWT on backend)
    */
   async getDashboardSummary(
     propertyId: string,
-    options?: { simulatedTenant?: string; timestamp?: number; year?: number; month?: number }
+    options?: { timestamp?: number; year?: number; month?: number }
   ) {
     const queryParams = new URLSearchParams({ property_id: propertyId });
     if (options?.year !== undefined && options?.month !== undefined) {
@@ -1476,14 +1476,7 @@ export class SecureAPIClient {
       queryParams.append('_t', options.timestamp.toString());
     }
 
-    const requestOptions: RequestInit = {};
-    if (options?.simulatedTenant) {
-      requestOptions.headers = {
-        'X-Simulated-Tenant': options.simulatedTenant
-      };
-    }
-
-    return this.request<any>(`/api/v1/dashboard/summary?${queryParams}`, requestOptions);
+    return this.request<any>(`/api/v1/dashboard/summary?${queryParams}`);
   }
 
   async uploadCompanyLogo(logo_url: string) {
