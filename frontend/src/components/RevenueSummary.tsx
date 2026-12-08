@@ -6,15 +6,28 @@ interface RevenueData {
     total_revenue: number;
     currency: string;
     reservations_count: number;
+    year?: number;
+    month?: number;
+    timezone?: string;
 }
 
 interface RevenueSummaryProps {
     propertyId?: string;
-    debugTenant?: string; 
+    year?: number;
+    month?: number;
+    periodLabel?: string;
+    debugTenant?: string;
     showRaw?: boolean;
 }
 
-export const RevenueSummary: React.FC<RevenueSummaryProps> = ({ propertyId = 'prop-001', debugTenant, showRaw }) => {
+export const RevenueSummary: React.FC<RevenueSummaryProps> = ({
+    propertyId = 'prop-001',
+    year,
+    month,
+    periodLabel,
+    debugTenant,
+    showRaw
+}) => {
     const [data, setData] = useState<RevenueData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -22,26 +35,41 @@ export const RevenueSummary: React.FC<RevenueSummaryProps> = ({ propertyId = 'pr
     const activeTenant = debugTenant || 'candidate';
 
     useEffect(() => {
+        let cancelled = false;
+
         const fetchRevenue = async () => {
             setLoading(true);
+            setError('');
             try {
                 // Use SecureAPI to handle authentication automatically
                 // We pass the simulatedTenant option which SecureAPI will attach as a header
                 const response = await SecureAPI.getDashboardSummary(propertyId, {
                     simulatedTenant: activeTenant,
+                    year,
+                    month,
                     timestamp: Date.now()
                 });
-                setData(response);
+                if (!cancelled) {
+                    setData(response);
+                }
             } catch (err) {
-                setError('Failed to load revenue data');
+                if (!cancelled) {
+                    setError('Failed to load revenue data');
+                }
                 console.error(err);
             } finally {
-                setLoading(false);
+                if (!cancelled) {
+                    setLoading(false);
+                }
             }
         };
 
         fetchRevenue();
-    }, [propertyId, activeTenant]);
+
+        return () => {
+            cancelled = true;
+        };
+    }, [propertyId, activeTenant, year, month]);
 
     if (loading) {
         return (
@@ -75,7 +103,14 @@ export const RevenueSummary: React.FC<RevenueSummaryProps> = ({ propertyId = 'pr
             <div className="p-6">
                 <div className="flex items-center justify-between mb-6">
                     <div>
-                        <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Revenue</h2>
+                        <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide">
+                            Total Revenue{periodLabel ? ` — ${periodLabel}` : ''}
+                        </h2>
+                        {data.timezone && (
+                            <p className="text-xs text-gray-400 mt-0.5">
+                                Property timezone: {data.timezone}
+                            </p>
+                        )}
                         <div className="flex items-baseline gap-2 mt-1">
                             <span className="text-3xl font-bold text-gray-900 tracking-tight">
                                 {data.currency} {displayTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
