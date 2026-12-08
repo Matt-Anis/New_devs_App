@@ -9,12 +9,30 @@ interface DashboardProperty {
   timezone: string;
 }
 
+interface ReportingPeriod {
+  value: string;
+  label: string;
+  year?: number;
+  month?: number;
+}
+
+const REPORTING_PERIODS: ReportingPeriod[] = [
+  { value: "2024-03", label: "March 2024", year: 2024, month: 3 },
+  { value: "2024-02", label: "February 2024", year: 2024, month: 2 },
+  { value: "all", label: "All Time" },
+];
+
 const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const [properties, setProperties] = useState<DashboardProperty[]>([]);
   const [selectedProperty, setSelectedProperty] = useState("");
+  const [selectedPeriod, setSelectedPeriod] = useState("2024-03");
   const [loadingProperties, setLoadingProperties] = useState(true);
   const [propertiesError, setPropertiesError] = useState<string | null>(null);
+
+  const activePeriod =
+    REPORTING_PERIODS.find((period) => period.value === selectedPeriod) ||
+    REPORTING_PERIODS[0];
 
   useEffect(() => {
     let cancelled = false;
@@ -67,33 +85,56 @@ const Dashboard: React.FC = () => {
                 </p>
               </div>
 
-              {/* Property Selector */}
-              <div className="flex flex-col sm:items-end">
-                <label
-                  htmlFor="property-select"
-                  className="text-xs font-medium text-gray-700 mb-1"
-                >
-                  Select Property
-                </label>
-                <select
-                  id="property-select"
-                  value={selectedProperty}
-                  disabled={loadingProperties || properties.length === 0}
-                  onChange={(e) => setSelectedProperty(e.target.value)}
-                  className="block w-full sm:w-auto min-w-[200px] px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm disabled:bg-gray-100"
-                >
-                  {loadingProperties && (
-                    <option value="">Loading properties...</option>
-                  )}
-                  {!loadingProperties && properties.length === 0 && (
-                    <option value="">No properties available</option>
-                  )}
-                  {properties.map((property) => (
-                    <option key={property.id} value={property.id}>
-                      {property.name} ({property.timezone})
-                    </option>
-                  ))}
-                </select>
+              {/* Period and Property Selectors */}
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="flex flex-col sm:items-end">
+                  <label
+                    htmlFor="period-select"
+                    className="text-xs font-medium text-gray-700 mb-1"
+                  >
+                    Reporting Period
+                  </label>
+                  <select
+                    id="period-select"
+                    value={selectedPeriod}
+                    onChange={(e) => setSelectedPeriod(e.target.value)}
+                    className="block w-full sm:w-auto min-w-[160px] px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+                  >
+                    {REPORTING_PERIODS.map((period) => (
+                      <option key={period.value} value={period.value}>
+                        {period.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col sm:items-end">
+                  <label
+                    htmlFor="property-select"
+                    className="text-xs font-medium text-gray-700 mb-1"
+                  >
+                    Select Property
+                  </label>
+                  <select
+                    id="property-select"
+                    value={selectedProperty}
+                    disabled={loadingProperties || properties.length === 0}
+                    onChange={(e) => setSelectedProperty(e.target.value)}
+                    className="block w-full sm:w-auto min-w-[200px] px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm disabled:bg-gray-100"
+                  >
+                    {loadingProperties && (
+                      <option value="">Loading properties...</option>
+                    )}
+                    {!loadingProperties && properties.length === 0 && (
+                      <option value="">No properties available</option>
+                    )}
+                    {properties.map((property) => (
+                      <option key={property.id} value={property.id}>
+                        {property.name} ({property.timezone})
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
           </div>
@@ -106,8 +147,11 @@ const Dashboard: React.FC = () => {
             )}
             {selectedProperty && (
               <RevenueSummary
-                key={`${user?.id ?? "anon"}-${selectedProperty}`}
+                key={`${user?.id ?? "anon"}-${selectedProperty}-${activePeriod.value}`}
                 propertyId={selectedProperty}
+                year={activePeriod.year}
+                month={activePeriod.month}
+                periodLabel={activePeriod.label}
               />
             )}
           </div>
