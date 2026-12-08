@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Node / Frontend
+node_modules/
+npm-debug.log*
+.vite/
+vite.config.ts.timestamp-*.mjs
+
+# Local environment overrides
+.env.local
+.env.*.local
+
+# OS / Editor
+.DS_Store
+Thumbs.db
